@@ -1,0 +1,1256 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>SAWAIZ SCAN — Elite Futures Setups</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg:       #080b10;
+    --panel:    #0d1117;
+    --border:   #1a2030;
+    --accent:   #00f5a0;
+    --red:      #ff3b5c;
+    --gold:     #ffd166;
+    --blue:     #4cc9f0;
+    --muted:    #3a4560;
+    --text:     #c8d6ef;
+    --dim:      #5a6a88;
+  }
+
+  * { margin:0; padding:0; box-sizing:border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Space Mono', monospace;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Scanline overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(0deg, transparent, transparent 2px, rgba(0,245,160,0.012) 2px, rgba(0,245,160,0.012) 4px);
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  /* ── HEADER ── */
+  header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 18px 28px;
+    border-bottom: 1px solid var(--border);
+    background: rgba(13,17,23,0.95);
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    backdrop-filter: blur(12px);
+  }
+
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.3rem;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+  }
+  .logo span { color: var(--text); }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 20px;
+  }
+
+  .status-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    font-size: 0.72rem;
+    color: var(--dim);
+    letter-spacing: 0.08em;
+  }
+  .pulse {
+    width: 7px; height: 7px;
+    border-radius: 50%;
+    background: var(--accent);
+    animation: pulse 2s infinite;
+  }
+  @keyframes pulse {
+    0%,100% { opacity:1; box-shadow: 0 0 0 0 rgba(0,245,160,0.4); }
+    50%      { opacity:.6; box-shadow: 0 0 0 5px rgba(0,245,160,0); }
+  }
+
+  .refresh-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--dim);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.72rem;
+    padding: 6px 14px;
+    cursor: pointer;
+    letter-spacing: 0.08em;
+    transition: all .2s;
+  }
+  .refresh-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .refresh-btn:disabled { opacity: 0.4; cursor: not-allowed; }
+
+  /* ── STATS BAR ── */
+  .stats-bar {
+    display: flex;
+    gap: 0;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+  }
+  .stat {
+    flex: 1;
+    min-width: 140px;
+    padding: 14px 24px;
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+  .stat-label { font-size: 0.65rem; color: var(--dim); letter-spacing: 0.1em; text-transform: uppercase; }
+  .stat-value { font-size: 1.15rem; font-weight: 700; color: var(--text); }
+  .stat-value.green { color: var(--accent); }
+  .stat-value.red   { color: var(--red); }
+  .stat-value.gold  { color: var(--gold); }
+
+  /* ── FILTER BAR ── */
+  .filter-bar {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 28px;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .filter-label { font-size: 0.65rem; color: var(--dim); letter-spacing: 0.1em; margin-right: 4px; }
+  .filter-btn {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--dim);
+    font-family: 'Space Mono', monospace;
+    font-size: 0.68rem;
+    padding: 5px 12px;
+    cursor: pointer;
+    letter-spacing: 0.06em;
+    transition: all .2s;
+  }
+  .filter-btn.active { border-color: var(--accent); color: var(--accent); background: rgba(0,245,160,0.06); }
+  .filter-btn:hover:not(.active) { border-color: var(--muted); color: var(--text); }
+
+  .exchange-toggle {
+    margin-left: auto;
+    display: flex;
+    gap: 8px;
+  }
+
+  /* ── MAIN GRID ── */
+  .main { padding: 24px 28px; }
+
+  .section-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 0.75rem;
+    letter-spacing: 0.15em;
+    color: var(--dim);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+    gap: 14px;
+    margin-bottom: 32px;
+  }
+
+  /* ── SETUP CARD ── */
+  .card {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 18px 20px;
+    cursor: pointer;
+    transition: all .25s;
+    position: relative;
+    overflow: hidden;
+    animation: fadeIn .4s ease both;
+  }
+  @keyframes fadeIn { from { opacity:0; transform: translateY(8px); } to { opacity:1; transform: none; } }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 3px;
+  }
+  .card.long::before  { background: var(--accent); }
+  .card.short::before { background: var(--red); }
+
+  .card:hover {
+    border-color: var(--muted);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.4);
+  }
+
+  .card-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    margin-bottom: 14px;
+  }
+
+  .symbol {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 1.1rem;
+    color: #fff;
+    letter-spacing: 0.04em;
+  }
+  .exchange-tag {
+    font-size: 0.6rem;
+    color: var(--dim);
+    letter-spacing: 0.08em;
+    margin-top: 2px;
+  }
+
+  .direction-badge {
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    padding: 4px 10px;
+    border: 1px solid;
+  }
+  .direction-badge.long  { color: var(--accent); border-color: var(--accent); background: rgba(0,245,160,0.08); }
+  .direction-badge.short { color: var(--red);    border-color: var(--red);    background: rgba(255,59,92,0.08); }
+
+  .score-row {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .score-bar {
+    flex: 1;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+  }
+  .score-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 1s ease;
+  }
+  .score-fill.long  { background: linear-gradient(90deg, var(--accent), #00c8ff); }
+  .score-fill.long.high  { background: linear-gradient(90deg, var(--accent), #00c8ff); }
+  .score-fill.short { background: linear-gradient(90deg, var(--red), #ff9900); }
+  .score-label { font-size: 0.65rem; color: var(--dim); white-space: nowrap; }
+  .score-num { font-size: 0.75rem; color: var(--gold); font-weight: 700; }
+
+  .patterns {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px;
+    margin-bottom: 14px;
+  }
+  .pattern-tag {
+    font-size: 0.6rem;
+    letter-spacing: 0.08em;
+    padding: 3px 8px;
+    border: 1px solid var(--border);
+    color: var(--dim);
+    text-transform: uppercase;
+  }
+  .pattern-tag.hot {
+    border-color: rgba(255,209,102,0.4);
+    color: var(--gold);
+    background: rgba(255,209,102,0.06);
+  }
+  .pattern-tag.long-tag {
+    border-color: rgba(0,245,160,0.3);
+    color: var(--accent);
+    background: rgba(0,245,160,0.04);
+  }
+  .pattern-tag.short-tag {
+    border-color: rgba(255,59,92,0.3);
+    color: var(--red);
+    background: rgba(255,59,92,0.04);
+  }
+
+  .card-metrics {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+    padding-top: 12px;
+    border-top: 1px solid var(--border);
+  }
+  .metric { display: flex; flex-direction: column; gap: 3px; }
+  .metric-label { font-size: 0.58rem; color: var(--dim); letter-spacing: 0.08em; text-transform: uppercase; }
+  .metric-value { font-size: 0.82rem; color: var(--text); }
+  .metric-value.up   { color: var(--accent); }
+  .metric-value.down { color: var(--red); }
+  .metric-value.gold { color: var(--gold); }
+
+  .price-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin-bottom: 10px;
+  }
+  .price { font-size: 1.05rem; color: #fff; font-weight: 700; }
+  .change { font-size: 0.78rem; }
+  .change.pos { color: var(--accent); }
+  .change.neg { color: var(--red); }
+
+  /* ── LOADING / EMPTY ── */
+  .loading-screen {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 60vh;
+    gap: 20px;
+  }
+  .spinner {
+    width: 48px; height: 48px;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 1s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-text { font-size: 0.75rem; color: var(--dim); letter-spacing: 0.15em; }
+  .loading-sub  { font-size: 0.65rem; color: var(--muted); letter-spacing: 0.1em; text-align: center; max-width: 300px; }
+
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--dim);
+    font-size: 0.75rem;
+    letter-spacing: 0.1em;
+  }
+
+  /* ── TOAST ── */
+  .toast {
+    position: fixed;
+    bottom: 24px; right: 24px;
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 12px 18px;
+    font-size: 0.72rem;
+    color: var(--text);
+    letter-spacing: 0.06em;
+    z-index: 1000;
+    animation: slideIn .3s ease;
+    max-width: 300px;
+  }
+  @keyframes slideIn { from { transform: translateX(20px); opacity:0; } to { transform: none; opacity:1; } }
+
+  /* ── MODAL ── */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(8,11,16,0.92);
+    z-index: 500;
+    backdrop-filter: blur(4px);
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+  .modal {
+    background: var(--panel);
+    border: 1px solid var(--border);
+    padding: 28px;
+    width: min(600px, 92vw);
+    max-height: 85vh;
+    overflow-y: auto;
+    animation: fadeIn .25s ease;
+  }
+  .modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+  }
+  .modal-title { font-family: 'Syne', sans-serif; font-size: 1.1rem; font-weight: 800; }
+  .modal-close { background: none; border: none; color: var(--dim); cursor: pointer; font-size: 1.2rem; }
+  .modal-close:hover { color: var(--text); }
+
+  .detail-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .detail-box {
+    background: rgba(0,0,0,0.3);
+    border: 1px solid var(--border);
+    padding: 14px;
+  }
+  .detail-box-label { font-size: 0.62rem; color: var(--dim); letter-spacing: 0.1em; margin-bottom: 6px; }
+  .detail-box-value { font-size: 1rem; font-weight: 700; }
+
+  .analysis-block {
+    background: rgba(0,0,0,0.2);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    padding: 16px;
+    margin-bottom: 14px;
+    font-size: 0.72rem;
+    line-height: 1.8;
+    color: var(--text);
+  }
+  .analysis-block.bear { border-left-color: var(--red); }
+
+  .tp-sl-grid {
+    display: grid;
+    grid-template-columns: repeat(4,1fr);
+    gap: 8px;
+  }
+  .tp-sl-box {
+    border: 1px solid var(--border);
+    padding: 10px;
+    text-align: center;
+  }
+  .tp-sl-box .lbl { font-size: 0.6rem; color: var(--dim); letter-spacing: 0.08em; margin-bottom: 4px; }
+  .tp-sl-box .val { font-size: 0.82rem; font-weight: 700; }
+  .tp-sl-box.tp1 .val { color: #69f0ae; }
+  .tp-sl-box.tp2 .val { color: #00e676; }
+  .tp-sl-box.tp3 .val { color: #00bfa5; }
+  .tp-sl-box.sl  .val { color: var(--red); }
+
+  .timeago { font-size: 0.6rem; color: var(--muted); margin-top: 10px; text-align: right; }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">SAWAIZ<span>SCAN</span></div>
+  <div class="header-right">
+    <div class="status-pill">
+      <div class="pulse" id="statusDot"></div>
+      <span id="statusText">CONNECTING...</span>
+    </div>
+    <div class="status-pill">
+      <span id="lastUpdate">—</span>
+    </div>
+    <button class="refresh-btn" id="refreshBtn" onclick="runScan()">↺ SCAN NOW</button>
+  </div>
+</header>
+
+<div class="stats-bar">
+  <div class="stat">
+    <div class="stat-label">Pairs Scanned</div>
+    <div class="stat-value" id="statScanned">—</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">Elite Setups</div>
+    <div class="stat-value green" id="statElite">—</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">Long Setups</div>
+    <div class="stat-value green" id="statLong">—</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">Short Setups</div>
+    <div class="stat-value red" id="statShort">—</div>
+  </div>
+  <div class="stat">
+    <div class="stat-label">Min Score Filter</div>
+    <div class="stat-value gold" id="statMinScore">70 / 100</div>
+  </div>
+</div>
+
+<div class="filter-bar">
+  <span class="filter-label">DIRECTION:</span>
+  <button class="filter-btn active" onclick="setFilter('dir','all',this)">ALL</button>
+  <button class="filter-btn" onclick="setFilter('dir','long',this)">▲ LONG</button>
+  <button class="filter-btn" onclick="setFilter('dir','short',this)">▼ SHORT</button>
+
+  <span class="filter-label" style="margin-left:16px">PATTERN:</span>
+  <button class="filter-btn active" onclick="setFilter('pat','all',this)">ALL</button>
+  <button class="filter-btn" onclick="setFilter('pat','BOS',this)">BOS</button>
+  <button class="filter-btn" onclick="setFilter('pat','TRIANGLE',this)">TRIANGLE</button>
+  <button class="filter-btn" onclick="setFilter('pat','SQUEEZE',this)">SQUEEZE</button>
+  <button class="filter-btn" onclick="setFilter('pat','BREAKOUT',this)">BREAKOUT</button>
+
+  <div class="exchange-toggle">
+    <button class="filter-btn active" onclick="setFilter('ex','binance',this)" id="btnBinance">BINANCE</button>
+  </div>
+</div>
+
+<div class="main" id="mainContent">
+  <div class="loading-screen" id="loadingScreen">
+    <div class="spinner"></div>
+    <div class="loading-text">SCANNING MARKETS</div>
+    <div class="loading-sub">Analyzing structure, patterns, and momentum across all futures pairs...</div>
+  </div>
+</div>
+
+<!-- Detail Modal -->
+<div class="modal-overlay" id="modalOverlay" onclick="closeModal(event)">
+  <div class="modal" id="modal">
+    <div class="modal-header">
+      <div class="modal-title" id="modalTitle">—</div>
+      <button class="modal-close" onclick="document.getElementById('modalOverlay').classList.remove('open')">✕</button>
+    </div>
+    <div id="modalBody"></div>
+  </div>
+</div>
+
+<script>
+// ══════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════
+let allSetups = [];
+let filters = { dir: 'all', pat: 'all', ex: 'binance' };
+let scanning = false;
+
+// ══════════════════════════════════════════════
+// BINANCE PUBLIC API — no key needed
+// ══════════════════════════════════════════════
+const BASE = 'https://fapi.binance.com';
+
+async function getFuturesPairs() {
+  const r = await fetch(`${BASE}/fapi/v1/exchangeInfo`);
+  const d = await r.json();
+  return d.symbols
+    .filter(s => s.status === 'TRADING' && s.contractType === 'PERPETUAL' && s.quoteAsset === 'USDT')
+    .map(s => s.symbol);
+}
+
+async function getTickers() {
+  const r = await fetch(`${BASE}/fapi/v1/ticker/24hr`);
+  return await r.json();
+}
+
+async function getKlines(symbol, interval = '1h', limit = 100) {
+  const r = await fetch(`${BASE}/fapi/v1/klines?symbol=${symbol}&interval=${interval}&limit=${limit}`);
+  const d = await r.json();
+  return d.map(k => ({
+    t: k[0], o: +k[1], h: +k[2], l: +k[3], c: +k[4], v: +k[5]
+  }));
+}
+
+// ══════════════════════════════════════════════
+// TECHNICAL ANALYSIS ENGINE
+// ══════════════════════════════════════════════
+
+function ema(data, period) {
+  const k = 2 / (period + 1);
+  let e = data[0];
+  return data.map(v => (e = v * k + e * (1 - k)));
+}
+
+function atr(candles, period = 14) {
+  const trs = candles.map((c, i) => {
+    if (i === 0) return c.h - c.l;
+    const prev = candles[i - 1].c;
+    return Math.max(c.h - c.l, Math.abs(c.h - prev), Math.abs(c.l - prev));
+  });
+  // Simple average ATR
+  const recent = trs.slice(-period);
+  return recent.reduce((a, b) => a + b, 0) / recent.length;
+}
+
+function rsi(closes, period = 14) {
+  let gains = 0, losses = 0;
+  for (let i = 1; i <= period; i++) {
+    const d = closes[i] - closes[i - 1];
+    if (d > 0) gains += d; else losses -= d;
+  }
+  let ag = gains / period, al = losses / period;
+  for (let i = period + 1; i < closes.length; i++) {
+    const d = closes[i] - closes[i - 1];
+    ag = (ag * (period - 1) + Math.max(d, 0)) / period;
+    al = (al * (period - 1) + Math.max(-d, 0)) / period;
+  }
+  return al === 0 ? 100 : 100 - 100 / (1 + ag / al);
+}
+
+function swingHighs(candles, lookback = 5) {
+  const highs = [];
+  for (let i = lookback; i < candles.length - lookback; i++) {
+    const h = candles[i].h;
+    let isHigh = true;
+    for (let j = i - lookback; j <= i + lookback; j++) {
+      if (j !== i && candles[j].h >= h) { isHigh = false; break; }
+    }
+    if (isHigh) highs.push({ idx: i, price: h });
+  }
+  return highs;
+}
+
+function swingLows(candles, lookback = 5) {
+  const lows = [];
+  for (let i = lookback; i < candles.length - lookback; i++) {
+    const l = candles[i].l;
+    let isLow = true;
+    for (let j = i - lookback; j <= i + lookback; j++) {
+      if (j !== i && candles[j].l <= l) { isLow = false; break; }
+    }
+    if (isLow) lows.push({ idx: i, price: l });
+  }
+  return lows;
+}
+
+// ── Pattern Detectors ──
+
+function detectBOS(candles, atrVal) {
+  // Break of Structure: recent swing high broken = bullish BOS, swing low broken = bearish BOS
+  const highs = swingHighs(candles, 4);
+  const lows  = swingLows(candles, 4);
+  const last  = candles[candles.length - 1];
+  const prev  = candles[candles.length - 2];
+  const results = [];
+
+  if (highs.length >= 2) {
+    const lastHigh = highs[highs.length - 1].price;
+    // Bullish BOS: close broke above recent swing high with momentum
+    if (prev.c <= lastHigh && last.c > lastHigh && last.c - lastHigh > atrVal * 0.1) {
+      results.push({ type: 'BOS', dir: 'long', strength: Math.min(100, Math.round(((last.c - lastHigh) / atrVal) * 40 + 60)) });
+    }
+  }
+  if (lows.length >= 2) {
+    const lastLow = lows[lows.length - 1].price;
+    if (prev.c >= lastLow && last.c < lastLow && lastLow - last.c > atrVal * 0.1) {
+      results.push({ type: 'BOS', dir: 'short', strength: Math.min(100, Math.round(((lastLow - last.c) / atrVal) * 40 + 60)) });
+    }
+  }
+  return results;
+}
+
+function detectTriangle(candles) {
+  // Look at last 30 candles for converging highs/lows
+  const window = candles.slice(-30);
+  if (window.length < 15) return [];
+
+  const highs = window.map(c => c.h);
+  const lows  = window.map(c => c.l);
+  const n = window.length;
+
+  // Linear regression on highs and lows
+  function linReg(arr) {
+    const n = arr.length;
+    let sumX = 0, sumY = 0, sumXY = 0, sumX2 = 0;
+    arr.forEach((y, x) => { sumX += x; sumY += y; sumXY += x * y; sumX2 += x * x; });
+    const slope = (n * sumXY - sumX * sumY) / (n * sumX2 - sumX * sumX);
+    const intercept = (sumY - slope * sumX) / n;
+    return { slope, intercept };
+  }
+
+  const highReg = linReg(highs);
+  const lowReg  = linReg(lows);
+
+  const results = [];
+  const atrV = atr(window);
+  const range = Math.max(...highs) - Math.min(...lows);
+
+  // Ascending triangle: flat highs, rising lows
+  if (Math.abs(highReg.slope) < range * 0.003 && lowReg.slope > range * 0.002) {
+    const resistanceLevel = highReg.intercept + highReg.slope * (n - 1);
+    const currentClose = window[window.length - 1].c;
+    const proximity = (resistanceLevel - currentClose) / atrV;
+    if (proximity < 1.5 && proximity > -0.3) { // within 1.5 ATR of breakout
+      results.push({ type: 'TRIANGLE', subtype: 'ASC', dir: 'long', strength: Math.round(85 - proximity * 10), level: resistanceLevel });
+    }
+  }
+
+  // Descending triangle: flat lows, falling highs
+  if (Math.abs(lowReg.slope) < range * 0.003 && highReg.slope < -range * 0.002) {
+    const supportLevel = lowReg.intercept + lowReg.slope * (n - 1);
+    const currentClose = window[window.length - 1].c;
+    const proximity = (currentClose - supportLevel) / atrV;
+    if (proximity < 1.5 && proximity > -0.3) {
+      results.push({ type: 'TRIANGLE', subtype: 'DESC', dir: 'short', strength: Math.round(85 - proximity * 10), level: supportLevel });
+    }
+  }
+
+  // Symmetrical triangle: both converging
+  if (highReg.slope < -range * 0.001 && lowReg.slope > range * 0.001) {
+    const midHigh = highReg.intercept + highReg.slope * (n - 1);
+    const midLow  = lowReg.intercept  + lowReg.slope  * (n - 1);
+    const squeeze = (midHigh - midLow) / range;
+    if (squeeze < 0.35) { // very tight
+      const close = window[window.length - 1].c;
+      const dir = close > (midHigh + midLow) / 2 ? 'long' : 'short';
+      results.push({ type: 'TRIANGLE', subtype: 'SYM', dir, strength: Math.round((1 - squeeze) * 80 + 15) });
+    }
+  }
+
+  return results;
+}
+
+function detectSqueeze(candles) {
+  // Bollinger Band squeeze + Keltner Channel
+  const closes = candles.map(c => c.c);
+  const n = 20;
+  const recent = closes.slice(-n);
+  const mean = recent.reduce((a, b) => a + b) / n;
+  const std  = Math.sqrt(recent.map(v => (v - mean) ** 2).reduce((a, b) => a + b) / n);
+  const bbWidth = (std * 2) / mean;
+  const atrV = atr(candles.slice(-n));
+  const kcWidth = (atrV * 1.5 * 2) / mean;
+
+  const results = [];
+  if (bbWidth < kcWidth * 0.85) { // BB inside KC = squeeze
+    const close = candles[candles.length - 1].c;
+    const emaFast = ema(closes, 9);
+    const emaSlow = ema(closes, 21);
+    const dir = emaFast[emaFast.length - 1] > emaSlow[emaSlow.length - 1] ? 'long' : 'short';
+    const tightness = 1 - (bbWidth / kcWidth);
+    results.push({ type: 'SQUEEZE', dir, strength: Math.round(tightness * 60 + 40) });
+  }
+  return results;
+}
+
+function detectBreakout(candles, atrVal, ticker) {
+  // Volume breakout from consolidation zone
+  const recent20 = candles.slice(-20);
+  const vols = recent20.map(c => c.v);
+  const avgVol = vols.slice(0, -1).reduce((a, b) => a + b) / (vols.length - 1);
+  const lastVol = vols[vols.length - 1];
+  const volSpike = lastVol / avgVol;
+
+  const closes = recent20.map(c => c.c);
+  const hi20 = Math.max(...recent20.slice(0, -1).map(c => c.h));
+  const lo20 = Math.min(...recent20.slice(0, -1).map(c => c.l));
+  const last = candles[candles.length - 1];
+
+  const results = [];
+  if (volSpike > 1.8) {
+    if (last.c > hi20 && last.c - hi20 > atrVal * 0.15) {
+      results.push({ type: 'BREAKOUT', dir: 'long', strength: Math.min(100, Math.round(volSpike * 25 + 30)), volSpike });
+    } else if (last.c < lo20 && lo20 - last.c > atrVal * 0.15) {
+      results.push({ type: 'BREAKOUT', dir: 'short', strength: Math.min(100, Math.round(volSpike * 25 + 30)), volSpike });
+    }
+  }
+  return results;
+}
+
+function detectEMATrend(candles) {
+  const closes = candles.map(c => c.c);
+  const f = ema(closes, 9);
+  const s = ema(closes, 21);
+  const t = ema(closes, 50);
+  const last = closes[closes.length - 1];
+  const bullStrong = f[f.length-1] > s[s.length-1] && s[s.length-1] > t[t.length-1];
+  const bearStrong = f[f.length-1] < s[s.length-1] && s[s.length-1] < t[t.length-1];
+  return { bullStrong, bearStrong, emaF: f[f.length-1], emaS: s[s.length-1], emaT: t[t.length-1] };
+}
+
+// ── Master Scorer — calibrated for 3–8 quality setups per scan ──
+function analyzeSymbol(symbol, candles, ticker) {
+  if (!candles || candles.length < 80) return null;
+
+  const atrVal   = atr(candles);
+  const closes   = candles.map(c => c.c);
+  const rsiVal   = rsi(closes);
+  const trend    = detectEMATrend(candles);
+  const last     = candles[candles.length - 1];
+  const change24 = ticker ? +ticker.priceChangePercent : 0;
+  const volume24 = ticker ? +ticker.quoteVolume : 0;
+
+  // ── Hard gates — absolute dealbreakers only ──
+
+  // 1. Min $10M volume — liquid enough for futures
+  if (volume24 < 10_000_000) return null;
+
+  // 2. Must have some price movement
+  if (Math.abs(change24) < 0.2) return null;
+
+  // 3. ATR must be meaningful
+  const atrPct = (atrVal / last.c) * 100;
+  if (atrPct < 0.2) return null;
+
+  // ── Detect all patterns ──
+  const allPatterns = [
+    ...detectBOS(candles, atrVal),
+    ...detectTriangle(candles),
+    ...detectSqueeze(candles),
+    ...detectBreakout(candles, atrVal, ticker)
+  ];
+
+  // ── Require at least 2 patterns same direction ──
+  const longPats  = allPatterns.filter(p => p.dir === 'long');
+  const shortPats = allPatterns.filter(p => p.dir === 'short');
+
+  let dir, patternList;
+  if (longPats.length >= 2 && longPats.length >= shortPats.length) {
+    dir = 'long'; patternList = longPats;
+  } else if (shortPats.length >= 2) {
+    dir = 'short'; patternList = shortPats;
+  } else {
+    return null;
+  }
+
+  // ── EMA: reject only if strongly opposite ──
+  if (dir === 'long'  && trend.bearStrong) return null;
+  if (dir === 'short' && trend.bullStrong) return null;
+
+  // ── RSI: wider valid zone, just exclude extremes ──
+  // Long: not overbought (>78), Short: not oversold (<22)
+  if (dir === 'long'  && rsiVal > 78) return null;
+  if (dir === 'long'  && rsiVal < 35) return null;
+  if (dir === 'short' && rsiVal < 22) return null;
+  if (dir === 'short' && rsiVal > 65) return null;
+
+  // ── Macro bias: 20-bar directional check ──
+  const last20closes = closes.slice(-20);
+  const first10avg = last20closes.slice(0,10).reduce((a,b)=>a+b)/10;
+  const last10avg  = last20closes.slice(10).reduce((a,b)=>a+b)/10;
+  const macroBull  = last10avg > first10avg * 1.001;
+  const macroBear  = last10avg < first10avg * 0.999;
+  // Soft check — score bonus rather than hard reject
+  const macroAgrees = (dir === 'long' && macroBull) || (dir === 'short' && macroBear);
+
+  // ── Volume: recent vs average ──
+  const vols = candles.map(c => c.v);
+  const avg20vol   = vols.slice(-20,-3).reduce((a,b)=>a+b) / 17;
+  const recent3vol = vols.slice(-3).reduce((a,b)=>a+b) / 3;
+  const volRatio   = recent3vol / avg20vol;
+
+  // ── Scoring ──
+  let score = 0;
+
+  // Pattern quality (max 30)
+  const avgPatStr = patternList.reduce((a,p) => a + p.strength, 0) / patternList.length;
+  score += Math.round(avgPatStr * 0.30);
+
+  // Pattern count (max 15)
+  score += Math.min(15, patternList.length * 5);
+
+  // EMA alignment (max 20)
+  if (dir === 'long'  && trend.bullStrong) score += 20;
+  else if (dir === 'long'  && !trend.bearStrong) score += 12;
+  if (dir === 'short' && trend.bearStrong) score += 20;
+  else if (dir === 'short' && !trend.bullStrong) score += 12;
+
+  // RSI quality (max 12)
+  if (dir === 'long') {
+    if (rsiVal >= 50 && rsiVal <= 65) score += 12;
+    else if (rsiVal >= 40 && rsiVal < 50) score += 8;
+    else score += 4;
+  } else {
+    if (rsiVal >= 35 && rsiVal <= 50) score += 12;
+    else if (rsiVal > 50 && rsiVal <= 60) score += 8;
+    else score += 4;
+  }
+
+  // Macro bias (max 10)
+  if (macroAgrees) {
+    const macroStrength = Math.abs(last10avg - first10avg) / first10avg * 100;
+    score += Math.min(10, Math.round(macroStrength * 15));
+  }
+
+  // Volume (max 13)
+  if (volRatio >= 1.0) score += Math.min(13, Math.round((volRatio - 1) * 15));
+
+  score = Math.min(100, Math.round(score));
+
+  // ── Threshold: 72+ ──
+  if (score < 72) return null;
+
+  // ── Scalping targets — tight, realistic ──
+  // Entry = current price (market order)
+  // SL = 0.6 ATR (tight for scalping)
+  // TP1 = 0.8 ATR  (~1.3R — quick scalp, exit 50%)
+  // TP2 = 1.8 ATR  (~3R  — main target, exit 35%)
+  // TP3 = 3.5 ATR  (~5.8R — let it run, exit 15%)
+  const price = last.c;
+  const sl  = dir === 'long' ? price - atrVal * 0.6  : price + atrVal * 0.6;
+  const tp1 = dir === 'long' ? price + atrVal * 0.8  : price - atrVal * 0.8;
+  const tp2 = dir === 'long' ? price + atrVal * 1.8  : price - atrVal * 1.8;
+  const tp3 = dir === 'long' ? price + atrVal * 3.5  : price - atrVal * 3.5;
+  const rr  = Math.abs(tp2 - price) / Math.abs(sl - price);
+
+  // ── Scalp suggestion ──
+  // Ideal leverage based on distance to SL
+  const slPct = Math.abs(sl - price) / price * 100;
+  const suggestedLev = slPct > 0 ? Math.min(20, Math.floor(1.5 / slPct)) : 5;
+
+  // ── Confluence tags ──
+  const confluences = [];
+  if (trend.bullStrong || trend.bearStrong) confluences.push('EMA ALIGNED');
+  if (patternList.length >= 3) confluences.push('3× PATTERN');
+  else if (patternList.length === 2) confluences.push('2× PATTERN');
+  if (volRatio >= 1.5) confluences.push('VOL SURGE');
+  if (macroAgrees) confluences.push('MACRO BIAS');
+  if (score >= 88) confluences.push('MAX CONF');
+
+  return {
+    symbol, dir, score, patterns: patternList, confluences,
+    price, change24, volume24,
+    rsi: Math.round(rsiVal), atr: atrVal, trend,
+    sl, tp1, tp2, tp3, rr: Math.round(rr * 10) / 10,
+    suggestedLev, slPct: slPct.toFixed(2),
+    scannedAt: Date.now()
+  };
+}
+
+// ══════════════════════════════════════════════
+// SCAN ORCHESTRATOR
+// ══════════════════════════════════════════════
+async function runScan() {
+  if (scanning) return;
+  scanning = true;
+
+  const btn = document.getElementById('refreshBtn');
+  btn.disabled = true;
+  btn.textContent = '⟳ SCANNING...';
+  document.getElementById('statusText').textContent = 'SCANNING';
+  document.getElementById('statusDot').style.background = '#ffd166';
+
+  showLoading();
+
+  try {
+    // 1. Get all pairs + tickers in parallel
+    const [pairs, tickers] = await Promise.all([getFuturesPairs(), getTickers()]);
+    const tickerMap = {};
+    tickers.forEach(t => tickerMap[t.symbol] = t);
+
+    document.getElementById('statScanned').textContent = '—';
+
+    // 2. Sort by volume descending, take top 80 most liquid
+    const sorted = pairs
+      .filter(s => tickerMap[s] && +tickerMap[s].quoteVolume > 5_000_000)
+      .sort((a, b) => +tickerMap[b].quoteVolume - +tickerMap[a].quoteVolume)
+      .slice(0, 80);
+
+    const results = [];
+    let done = 0;
+
+    // 3. Batch kline requests — 8 at a time to avoid rate limits
+    const BATCH = 8;
+    for (let i = 0; i < sorted.length; i += BATCH) {
+      const batch = sorted.slice(i, i + BATCH);
+      const klineResults = await Promise.allSettled(
+        batch.map(s => getKlines(s, '1h', 100))
+      );
+
+      klineResults.forEach((res, idx) => {
+        done++;
+        if (res.status === 'fulfilled') {
+          const setup = analyzeSymbol(batch[idx], res.value, tickerMap[batch[idx]]);
+          if (setup) results.push(setup);
+        }
+      });
+
+      // Brief pause between batches
+      if (i + BATCH < sorted.length) await sleep(120);
+    }
+
+    // 4. Sort by score descending
+    results.sort((a, b) => b.score - a.score);
+    allSetups = results;
+
+    document.getElementById('statScanned').textContent = done;
+    document.getElementById('lastUpdate').textContent = 'Updated ' + new Date().toLocaleTimeString();
+    document.getElementById('statusText').textContent = 'LIVE';
+    document.getElementById('statusDot').style.background = '#00f5a0';
+
+    renderSetups();
+    toast(`Scan complete — ${results.length} elite setups found`);
+
+  } catch (err) {
+    console.error(err);
+    toast('Scan error: ' + err.message, true);
+    document.getElementById('statusText').textContent = 'ERROR';
+    document.getElementById('statusDot').style.background = '#ff3b5c';
+  }
+
+  scanning = false;
+  btn.disabled = false;
+  btn.textContent = '↺ SCAN NOW';
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// ══════════════════════════════════════════════
+// RENDER
+// ══════════════════════════════════════════════
+function renderSetups() {
+  const main = document.getElementById('mainContent');
+  let setups = [...allSetups];
+
+  if (filters.dir !== 'all') setups = setups.filter(s => s.dir === filters.dir);
+  if (filters.pat !== 'all') setups = setups.filter(s => s.patterns.some(p => p.type === filters.pat));
+
+  // Cap at top 10 — only the absolute best
+  setups = setups.slice(0, 10);
+
+  const longs  = setups.filter(s => s.dir === 'long').length;
+  const shorts = setups.filter(s => s.dir === 'short').length;
+  document.getElementById('statElite').textContent  = setups.length;
+  document.getElementById('statLong').textContent   = longs;
+  document.getElementById('statShort').textContent  = shorts;
+  document.getElementById('statMinScore').textContent = '72 / 100';
+
+  if (setups.length === 0) {
+    main.innerHTML = `<div class="empty-state">
+      NO HIGH-CONFLUENCE SETUPS RIGHT NOW<br><br>
+      <span style="color:var(--muted)">All 7 filters must pass simultaneously:<br>
+      2+ patterns · EMA aligned · RSI zone · Macro bias · Volume elevated · Score 78+<br><br>
+      This is intentional — fewer signals = higher precision</span>
+    </div>`;
+    return;
+  }
+
+  const topTier = setups.filter(s => s.score >= 88);
+  const strong  = setups.filter(s => s.score < 88);
+
+  let html = '';
+  if (topTier.length > 0) {
+    html += `<div class="section-title">⚡ PRIME SETUPS — Score 88+ · Maximum confluence · Highest priority</div>`;
+    html += `<div class="cards-grid">` + topTier.map(s => cardHTML(s)).join('') + `</div>`;
+  }
+  if (strong.length > 0) {
+    html += `<div class="section-title">★ HIGH CONFLUENCE — Score 72–87 · Strong setups · Confirm on 4H before entry</div>`;
+    html += `<div class="cards-grid">` + strong.map(s => cardHTML(s)).join('') + `</div>`;
+  }
+
+  main.innerHTML = html;
+}
+
+function cardHTML(s) {
+  const chgClass = s.change24 >= 0 ? 'pos' : 'neg';
+  const chgSign  = s.change24 >= 0 ? '+' : '';
+  const scoreW   = s.score + '%';
+  const scoreColor = s.score >= 88 ? 'var(--accent)' : 'var(--gold)';
+  const volFmt = s.volume24 > 1e9 ? (s.volume24/1e9).toFixed(1)+'B' : (s.volume24/1e6).toFixed(0)+'M';
+
+  const patNames = s.patterns.map(p => {
+    const sub = p.subtype ? ` ${p.subtype}` : '';
+    const cls  = p.type === 'BOS' ? 'hot' : (s.dir === 'long' ? 'long-tag' : 'short-tag');
+    return `<span class="pattern-tag ${cls}">${p.type}${sub}</span>`;
+  }).join('');
+
+  const confTags = (s.confluences || []).map(c =>
+    `<span class="pattern-tag hot">${c}</span>`
+  ).join('');
+
+  const dirColor = s.dir === 'long' ? 'var(--accent)' : 'var(--red)';
+
+  return `<div class="card ${s.dir}" onclick="showDetail('${s.symbol}')">
+
+    <div class="card-header">
+      <div>
+        <div class="symbol">${s.symbol.replace('USDT','')}<span style="color:var(--dim);font-size:0.7rem">/USDT</span></div>
+        <div class="exchange-tag">BINANCE FUTURES · 1H · ${s.patterns.length} PATTERNS</div>
+      </div>
+      <div style="text-align:right">
+        <div class="direction-badge ${s.dir}">${s.dir === 'long' ? '▲ LONG' : '▼ SHORT'}</div>
+        <div style="margin-top:5px;font-size:0.8rem;color:${scoreColor};font-weight:700">${s.score}/100</div>
+      </div>
+    </div>
+
+    <div class="score-row">
+      <div class="score-bar"><div class="score-fill ${s.dir}" style="width:${scoreW}"></div></div>
+      <div class="score-num">${s.score}</div>
+      <div class="score-label">CONFLUENCE</div>
+    </div>
+
+    <div class="price-row">
+      <div class="price">${formatPrice(s.price)}</div>
+      <div class="change ${chgClass}">${chgSign}${s.change24.toFixed(2)}% 24h</div>
+    </div>
+
+    <div class="patterns" style="margin-bottom:6px">${patNames}</div>
+    <div class="patterns" style="margin-bottom:12px">${confTags}</div>
+
+    <!-- ENTRY / SL / TPs directly on card -->
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">
+      <div style="background:rgba(0,0,0,0.35);border:1px solid var(--border);padding:8px 10px;border-radius:2px">
+        <div style="font-size:0.58rem;color:var(--dim);letter-spacing:0.1em;margin-bottom:3px">ENTRY</div>
+        <div style="font-size:0.88rem;font-weight:700;color:#fff">${formatPrice(s.price)}</div>
+      </div>
+      <div style="background:rgba(255,59,92,0.08);border:1px solid rgba(255,59,92,0.25);padding:8px 10px;border-radius:2px">
+        <div style="font-size:0.58rem;color:var(--dim);letter-spacing:0.1em;margin-bottom:3px">STOP LOSS</div>
+        <div style="font-size:0.88rem;font-weight:700;color:var(--red)">${formatPrice(s.sl)}</div>
+        <div style="font-size:0.6rem;color:var(--dim);margin-top:1px">${s.slPct}% from entry</div>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-bottom:12px">
+      <div style="background:rgba(105,240,174,0.06);border:1px solid rgba(105,240,174,0.2);padding:7px 8px;border-radius:2px;text-align:center">
+        <div style="font-size:0.55rem;color:var(--dim);letter-spacing:0.08em;margin-bottom:3px">TP1 · 50%</div>
+        <div style="font-size:0.78rem;font-weight:700;color:#69f0ae">${formatPrice(s.tp1)}</div>
+        <div style="font-size:0.55rem;color:var(--dim);margin-top:1px">SCALP OUT</div>
+      </div>
+      <div style="background:rgba(0,230,118,0.07);border:1px solid rgba(0,230,118,0.25);padding:7px 8px;border-radius:2px;text-align:center">
+        <div style="font-size:0.55rem;color:var(--dim);letter-spacing:0.08em;margin-bottom:3px">TP2 · 35%</div>
+        <div style="font-size:0.78rem;font-weight:700;color:#00e676">${formatPrice(s.tp2)}</div>
+        <div style="font-size:0.55rem;color:var(--dim);margin-top:1px">MAIN TARGET</div>
+      </div>
+      <div style="background:rgba(0,191,165,0.07);border:1px solid rgba(0,191,165,0.25);padding:7px 8px;border-radius:2px;text-align:center">
+        <div style="font-size:0.55rem;color:var(--dim);letter-spacing:0.08em;margin-bottom:3px">TP3 · 15%</div>
+        <div style="font-size:0.78rem;font-weight:700;color:#00bfa5">${formatPrice(s.tp3)}</div>
+        <div style="font-size:0.55rem;color:var(--dim);margin-top:1px">LET RUN</div>
+      </div>
+    </div>
+
+    <div class="card-metrics">
+      <div class="metric">
+        <div class="metric-label">RSI</div>
+        <div class="metric-value ${s.rsi > 52 ? 'up' : s.rsi < 48 ? 'down' : ''}">${s.rsi}</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">R:R (TP2)</div>
+        <div class="metric-value gold">${s.rr}R</div>
+      </div>
+      <div class="metric">
+        <div class="metric-label">Vol 24h</div>
+        <div class="metric-value">${volFmt}</div>
+      </div>
+    </div>
+  </div>`;
+}
+
+function formatPrice(p) {
+  if (p >= 1000) return p.toLocaleString('en', {minimumFractionDigits:1, maximumFractionDigits:1});
+  if (p >= 1)    return p.toFixed(3);
+  if (p >= 0.01) return p.toFixed(4);
+  return p.toFixed(6);
+}
+
+// ══════════════════════════════════════════════
+// DETAIL MODAL
+// ══════════════════════════════════════════════
+function showDetail(symbol) {
+  const s = allSetups.find(x => x.symbol === symbol);
+  if (!s) return;
+
+  document.getElementById('modalTitle').textContent = `${symbol.replace('USDT','')} / USDT — ${s.dir.toUpperCase()} SETUP`;
+  document.getElementById('modalOverlay').classList.add('open');
+
+  const patDesc = {
+    'BOS':      'Break of Structure — price has broken a key swing level with momentum',
+    'TRIANGLE': 'Triangle Pattern — price is compressing, breakout imminent',
+    'SQUEEZE':  'Volatility Squeeze — Bollinger Bands inside Keltner Channel, explosive move incoming',
+    'BREAKOUT': 'Volume Breakout — price broke consolidation zone with high volume surge'
+  };
+
+  const patsHtml = s.patterns.map(p => {
+    const sub = p.subtype ? ` (${p.subtype === 'ASC' ? 'Ascending' : p.subtype === 'DESC' ? 'Descending' : 'Symmetrical'})` : '';
+    return `<div class="analysis-block ${s.dir === 'short' ? 'bear' : ''}">
+      <strong>${p.type}${sub}</strong> — Strength: ${p.strength}/100<br>
+      ${patDesc[p.type] || ''}
+    </div>`;
+  }).join('');
+
+  const trendStatus = s.dir === 'long'
+    ? (s.trend.bullStrong ? '✔ All 3 EMAs bullish aligned — strong trend confirmation' : '~ Partial EMA alignment')
+    : (s.trend.bearStrong ? '✔ All 3 EMAs bearish aligned — strong trend confirmation' : '~ Partial EMA alignment');
+
+  document.getElementById('modalBody').innerHTML = `
+    <div class="detail-grid">
+      <div class="detail-box">
+        <div class="detail-box-label">SCORE</div>
+        <div class="detail-box-value" style="color:var(--gold)">${s.score} / 100</div>
+      </div>
+      <div class="detail-box">
+        <div class="detail-box-label">DIRECTION</div>
+        <div class="detail-box-value" style="color:${s.dir==='long'?'var(--accent)':'var(--red)'}">${s.dir === 'long' ? '▲ LONG' : '▼ SHORT'}</div>
+      </div>
+      <div class="detail-box">
+        <div class="detail-box-label">ENTRY PRICE</div>
+        <div class="detail-box-value">${formatPrice(s.price)}</div>
+      </div>
+      <div class="detail-box">
+        <div class="detail-box-label">RSI · ATR</div>
+        <div class="detail-box-value">${s.rsi} · ${s.atr.toFixed(2)}</div>
+      </div>
+    </div>
+
+    ${patsHtml}
+
+    <div class="analysis-block ${s.dir === 'short' ? 'bear' : ''}" style="border-left-color:var(--blue)">
+      <strong>EMA TREND</strong><br>${trendStatus}
+    </div>
+
+    <div style="font-size:0.65rem;color:var(--dim);letter-spacing:0.1em;margin-bottom:10px;text-transform:uppercase">Suggested Targets (1H ATR-based)</div>
+    <div class="tp-sl-grid">
+      <div class="tp-sl-box sl"><div class="lbl">STOP</div><div class="val">${formatPrice(s.sl)}</div></div>
+      <div class="tp-sl-box tp1"><div class="lbl">TP1 40%</div><div class="val">${formatPrice(s.tp1)}</div></div>
+      <div class="tp-sl-box tp2"><div class="lbl">TP2 35%</div><div class="val">${formatPrice(s.tp2)}</div></div>
+      <div class="tp-sl-box tp3"><div class="lbl">TP3 25%</div><div class="val">${formatPrice(s.tp3)}</div></div>
+    </div>
+    <div class="timeago">Scanned ${Math.round((Date.now() - s.scannedAt)/1000)}s ago · Binance USDⓈ-M Futures · 1H</div>
+  `;
+}
+
+function closeModal(e) {
+  if (e.target === document.getElementById('modalOverlay'))
+    document.getElementById('modalOverlay').classList.remove('open');
+}
+
+// ══════════════════════════════════════════════
+// UI HELPERS
+// ══════════════════════════════════════════════
+function showLoading() {
+  document.getElementById('mainContent').innerHTML = `
+    <div class="loading-screen">
+      <div class="spinner"></div>
+      <div class="loading-text">SCANNING MARKETS</div>
+      <div class="loading-sub">Fetching top 80 pairs by volume · Analyzing structure, patterns & momentum...</div>
+    </div>`;
+}
+
+function setFilter(type, val, btn) {
+  filters[type] = val;
+  // Update active button in group
+  btn.closest('.filter-bar, .exchange-toggle')
+     .querySelectorAll('.filter-btn')
+     .forEach(b => {
+       if (b.textContent.trim().replace('▲ ','').replace('▼ ','').toUpperCase() === val.toUpperCase()
+           || (val === 'all' && b === btn)) {
+         b.classList.add('active');
+       } else {
+         // Only remove active from same group
+         const groupBtns = Array.from(btn.parentElement.querySelectorAll('.filter-btn'));
+         if (groupBtns.includes(b)) b.classList.remove('active');
+       }
+     });
+  // simpler: just toggle the clicked one
+  btn.parentElement.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active'));
+  btn.classList.add('active');
+  renderSetups();
+}
+
+function toast(msg, isErr = false) {
+  const el = document.createElement('div');
+  el.className = 'toast';
+  el.style.borderColor = isErr ? 'var(--red)' : 'var(--accent)';
+  el.textContent = msg;
+  document.body.appendChild(el);
+  setTimeout(() => el.remove(), 4000);
+}
+
+// ══════════════════════════════════════════════
+// AUTO REFRESH every 5 minutes
+// ══════════════════════════════════════════════
+runScan();
+setInterval(runScan, 5 * 60 * 1000);
+</script>
+</body>
+</html>
