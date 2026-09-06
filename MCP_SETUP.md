@@ -8,31 +8,35 @@ Adds the [`mcp-image`](https://github.com/shinpr/mcp-image) server, which expose
 - Node.js 22 or later
 - A Gemini API key (https://aistudio.google.com/apikey)
 
-## Setup
+## Install (user scope — available in every project)
 
-The server is already declared in `.mcp.json` (project scope), so it loads for anyone
-who opens this repo in Claude Code. It reads two variables from your shell environment
-so no key is ever committed:
+Run once on your machine:
 
 ```bash
-export GEMINI_API_KEY="your-api-key"
-export IMAGE_OUTPUT_DIR="/absolute/path/to/generated-images"   # must be absolute
-```
-
-Put those in your `~/.zshrc` / `~/.bashrc`, then start Claude Code from this directory
-and approve the server when prompted. Verify with `/mcp` — `mcp-image` should be
-`connected`.
-
-## Alternative: user-scoped install (available in every project)
-
-```bash
-claude mcp add mcp-image \
+claude mcp add mcp-image -s user \
   --env GEMINI_API_KEY=your-api-key \
   --env IMAGE_OUTPUT_DIR=/absolute/path/to/images \
   -- npx -y mcp-image
 ```
 
+`-s user` is what makes it global. Without it the server is installed at `local`
+scope and only loads in the directory you ran the command from.
+
+`IMAGE_OUTPUT_DIR` must be an absolute path, and the directory should exist.
+
+Verify with `/mcp` in any project — `mcp-image` should show as `connected`.
+
+Useful management commands:
+
+```bash
+claude mcp list                # what's installed and where
+claude mcp get mcp-image       # show this server's config
+claude mcp remove mcp-image -s user
+```
+
 ## Options
+
+Pass any of these as additional `--env` flags:
 
 - `IMAGE_QUALITY`: `fast` (default), `balanced`, `quality`
 - `SKIP_PROMPT_ENHANCEMENT=true`: disable automatic prompt rewriting
